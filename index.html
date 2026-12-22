@@ -350,7 +350,7 @@
             $('result').hidden = false;
             $('generateBtn').disabled = false;
             const ok = await copied;
-            if (current === run) setStatus(ok ? `Copied — ${entry.site}` : 'Press Copy to copy the password.');
+            if (current === run) setStatus(ok ? '' : 'Press Copy to copy the password.');
         } catch (e) {
             if (current !== run) return;
             $('generateBtn').disabled = false;
