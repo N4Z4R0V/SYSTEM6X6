@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>System 6x6 — Password Generator</title>
+    <meta name="description" content="Offline password generator with your own personal key.">
+    <meta name="theme-color" content="#121212">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <style>
+        :root {
+            --background: #121212;
+            --surface: #1e1e1e;
+            --primary: #03dac6;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --border: #333333;
+            --black: #000000;
+            --debug-color: #00ff00;
+        }
+
+        body {
+            font-family: 'Roboto', 'Segoe UI', sans-serif;
+            background-color: var(--background);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .card {
+            background-color: var(--surface);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            width: 100%;
+            max-width: 400px;
+            padding: 30px;
+            box-sizing: border-box;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        h1 {
+            margin: 0 0 30px;
+            color: var(--text-secondary);
+            font-weight: 400;
+            font-size: 1rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .input-group { position: relative; margin-bottom: 25px; }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px 0;
+            font-size: 16px;
+            color: var(--text-primary);
+            border: none;
+            border-bottom: 1px solid #555;
+            outline: none;
+            background: transparent;
+            transition: border-color 0.2s;
+            -webkit-user-select: text;
+            user-select: text;
+            border-radius: 0;
+        }
+
+        .input-group input:focus { border-bottom: 2px solid var(--primary); }
+
+        .input-group label {
+            position: absolute;
+            top: 10px;
+            left: 0;
+            font-size: 16px;
+            color: var(--text-secondary);
+            pointer-events: none;
+            transition: 0.2s ease all;
+        }
+
+        .input-group input:focus ~ label,
+        .input-group input:not(:placeholder-shown) ~ label {
+            top: -12px;
+            font-size: 12px;
+            color: var(--primary);
+        }
+
+        input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        button.exec-btn {
+            background-color: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button.exec-btn:hover { background-color: rgba(3, 218, 198, 0.1); }
+        button.exec-btn:active { background-color: rgba(3, 218, 198, 0.2); }
+
+        /* PERSONAL KEY */
+        .key-panel {
+            margin-bottom: 30px;
+            padding: 20px 15px 12px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+        }
+        .key-panel .input-group { margin-bottom: 12px; }
+        .key-panel .input-group input { padding-right: 56px; box-sizing: border-box; }
+
+        .link-btn {
+            background: none;
+            border: none;
+            padding: 4px 0;
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        #toggleKey { position: absolute; right: 0; top: 8px; }
+
+        .key-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .key-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        .key-row input { accent-color: var(--primary); margin: 0; }
+
+        .status { margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+        .status.custom { color: var(--primary); }
+
+        .grid-view { display: none; margin-top: 10px; font-family: 'Courier New', monospace; }
+        .grid-view.visible { display: block; }
+        .grid-view table { width: 100%; border-collapse: collapse; text-align: center; }
+        .grid-view td { border: 1px solid var(--border); padding: 4px 0; }
+        .grid-view p { margin: 6px 0 0; text-align: center; letter-spacing: 4px; }
+
+        /* RESULT */
+        .result-area { margin-top: 30px; display: none; }
+        .result-area.active { display: block; }
+
+        .output-display {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 20px;
+            background: var(--black);
+            color: var(--black);
+            word-break: break-all;
+            padding: 20px;
+            border-radius: 4px;
+            text-align: center;
+            cursor: pointer;
+            border: 1px solid #333;
+            transition: color 0.1s ease, border-color 0.2s ease;
+            -webkit-touch-callout: none;
+        }
+        .output-display.revealed { color: var(--primary); }
+        .output-display.copied-feedback {
+            border-color: var(--primary);
+            background-color: rgba(3, 218, 198, 0.05);
+        }
+
+        .hint { margin: 8px 0 0; font-size: 11px; color: var(--text-secondary); text-align: center; }
+
+        #installBtn { display: none; margin-top: 25px; }
+        #installBtn.visible { display: block; }
+
+        /* DEBUG */
+        .debug-console {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #0a0a0a;
+            border: 1px dashed #444;
+            color: var(--debug-color);
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .debug-console.visible { display: block; }
+    </style>
+</head>
+<body>
+
+<main class="card">
+    <h1>System 6x6</h1>
+
+    <section class="key-panel">
+        <div class="input-group">
+            <input type="password" id="key" placeholder=" " autocomplete="off" autocapitalize="off" spellcheck="false">
+            <label for="key">Your personal key</label>
+            <button type="button" class="link-btn" id="toggleKey">Show</button>
+        </div>
+        <div class="key-row">
+            <label><input type="checkbox" id="remember"> Remember on this device</label>
+            <button type="button" class="link-btn" id="toggleGrid">Show grid</button>
+        </div>
+        <div class="status" id="keyStatus"></div>
+        <div class="grid-view" id="gridView"></div>
+    </section>
+
+    <div class="input-group">
+        <input type="text" id="inp1" placeholder=" " autocomplete="off" autocapitalize="off" spellcheck="false">
+        <label for="inp1">Source A (e.g. website)</label>
+    </div>
+
+    <div class="input-group">
+        <input type="text" id="inp2" placeholder=" " autocomplete="off" autocapitalize="off" spellcheck="false">
+        <label for="inp2">Source B (e.g. login)</label>
+    </div>
+
+    <div class="input-group">
+        <input type="number" id="offset" placeholder=" " min="-9" max="9">
+        <label for="offset">Offset (-9 to +9)</label>
+    </div>
+
+    <button type="button" class="exec-btn" id="executeBtn">Generate</button>
+
+    <div id="resultArea" class="result-area">
+        <div id="finalOutput" class="output-display"></div>
+        <p class="hint">Hold to reveal · Tap to copy</p>
+    </div>
+
+    <div id="debugConsole" class="debug-console">Awaiting data...</div>
+
+    <button type="button" class="exec-btn" id="installBtn">Install app</button>
+    <p class="hint" id="iosHint" hidden>To install: tap Share, then “Add to Home Screen”.</p>
+</main>
+
+<script>
+    // --- BASE CONFIG ---
+    // Used as is when no personal key is entered. A key shuffles all of it.
+    const BASE_CHARS = 'abcde1fghij2klmno3pqrst4uvwxy5z09876';
+    const BASE_SYMBOLS = '#!?()+-%@';
+    const KEY_STORAGE = 'system6x6.key';
+
+    const $ = id => document.getElementById(id);
+
+    // --- KEY -> ALPHABET ---
+    // Changing anything here changes every password generated with a key.
+    async function byteStream(seed) {
+        let block = [], counter = 0;
+        return async function next() {
+            if (!block.length) {
+                const data = new TextEncoder().encode(`system6x6:v1:${counter++}:${seed}`);
+                block = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)));
+            }
+            return block.shift();
+        };
+    }
+
+    // Unbiased random integer in [0, n), n <= 256
+    async function randomBelow(next, n) {
+        const limit = 256 - (256 % n);
+        let b;
+        do { b = await next(); } while (b >= limit);
+        return b % n;
+    }
+
+    async function shuffle(text, next) {
+        const a = text.split('');
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = await randomBelow(next, i + 1);
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    async function buildAlphabet(rawKey) {
+        const key = rawKey.normalize('NFC').trim();
+        let chars = BASE_CHARS.split('');
+        let symbols = BASE_SYMBOLS.split('');
+        let zero = '0';
+
+        if (key) {
+            const next = await byteStream(key);
+            chars = await shuffle(BASE_CHARS, next);
+            symbols = await shuffle(BASE_SYMBOLS, next);
+            zero = chars[await randomBelow(next, chars.length)];
+        }
+
+        const grid = [0, 1, 2, 3, 4, 5].map(r => chars.slice(r * 6, r * 6 + 6));
+        return { grid, symbols, zero, custom: Boolean(key) };
+    }
+
+    // --- LOGIC ---
+    function reduceToSingleDigit(num) {
+        let n = Math.abs(num);
+        while (n > 9) {
+            n = n.toString().split('').reduce((a, b) => a + Number(b), 0);
+        }
+        return n;
+    }
+
+    function analyzeInput(text) {
+        const chars = text.toLowerCase().split('').filter(c => c.trim() !== '');
+
+        const total = chars.length;
+        const unique = new Set(chars).size;
+        const repeated = total - unique;
+
+        let vowels = 0;
+        let consonants = 0;
+
+        chars.forEach(char => {
+            if (/[0-9]/.test(char)) {
+                // Even digit counts as a vowel, odd as a consonant
+                if (Number(char) % 2 === 0) vowels++; else consonants++;
+            } else if (/[a-z]/.test(char)) {
+                if ('aeiouy'.includes(char)) vowels++; else consonants++;
+            }
+        });
+
+        const counts = [total, unique, repeated, consonants, vowels];
+        const reduced = counts.map(reduceToSingleDigit);
+        const sum = reduceToSingleDigit(reduced.reduce((a, b) => a + b, 0));
+
+        const names = ['Total', 'Unique', 'Repeated', 'Consonants', 'Vowels'];
+        const debug = names.map((name, i) => `${name}: ${counts[i]} -> ${reduced[i]}`).join('\n')
+            + `\nSUM: ${reduced.join('+')} -> ${sum}`;
+
+        return { raw: [...reduced, sum], sum, debug };
+    }
+
+    function getGridChar(alphabet, rowIndex, value, shift, isFirstChar) {
+        const val = value + shift;
+        const char = val === 0
+            ? alphabet.zero
+            : alphabet.grid[rowIndex][((val - 1) % 6 + 6) % 6];
+        return isFirstChar ? char.toUpperCase() : char;
+    }
+
+    function getSpecialSymbol(alphabet, num, shift) {
+        return alphabet.symbols[((num + shift - 1) % 9 + 9) % 9];
+    }
+
+    function generate(alphabet, a, b, shift) {
+        const s1 = analyzeInput(a);
+        const s2 = analyzeInput(b);
+        const part = s => s.raw.map((v, i) => getGridChar(alphabet, i, v, shift, i === 0)).join('');
+
+        const anchors = [
+            getSpecialSymbol(alphabet, s1.sum, shift),
+            getSpecialSymbol(alphabet, reduceToSingleDigit(s1.sum + s2.sum), shift),
+            getSpecialSymbol(alphabet, s2.sum, shift)
+        ];
+
+        return {
+            password: anchors[0] + part(s1) + anchors[1] + part(s2) + anchors[2],
+            anchors, s1, s2
+        };
+    }
+
+    // --- UI ---
+    // Every change bumps the version, so a slow earlier run cannot overwrite a newer one.
+    let version = 0;
+
+    function clearResult() {
+        version++;
+        $('finalOutput').textContent = '';
+        $('resultArea').classList.remove('active');
+        $('debugConsole').textContent = 'Awaiting data...';
+    }
+
+    async function processData() {
+        const a = $('inp1').value;
+        const b = $('inp2').value;
+        let shift = parseInt($('offset').value, 10);
+        if (isNaN(shift)) shift = 0;
+        shift = Math.max(-9, Math.min(9, shift));
+        $('offset').value = shift;
+
+        if (!a || !b) return;
+
+        const run = ++version;
+        const alphabet = await buildAlphabet($('key').value);
+        if (run !== version) return;
+
+        const r = generate(alphabet, a, b, shift);
+        $('finalOutput').textContent = r.password;
+        $('resultArea').classList.add('active');
+        $('debugConsole').textContent =
+            `KEY: ${alphabet.custom ? 'personal' : 'base'}\n\n` +
+            `SOURCE A: "${a}"\n${r.s1.debug}\n\n` +
+            `SOURCE B: "${b}"\n${r.s2.debug}\n\n` +
+            `OFFSET: ${shift}\nANCHORS: ${r.anchors.join(' / ')}`;
+    }
+
+    let keyRun = 0;
+
+    async function refreshKey() {
+        const run = ++keyRun;
+        const alphabet = await buildAlphabet($('key').value);
+        if (run !== keyRun) return;
+
+        $('keyStatus').textContent = alphabet.custom
+            ? 'Personal key active'
+            : 'Base variant — enter a key to make it yours';
+        $('keyStatus').classList.toggle('custom', alphabet.custom);
+
+        const table = document.createElement('table');
+        alphabet.grid.forEach(row => {
+            const tr = table.insertRow();
+            row.forEach(c => tr.insertCell().textContent = c);
+        });
+        const symbols = document.createElement('p');
+        symbols.textContent = alphabet.symbols.join('');
+        $('gridView').replaceChildren(table, symbols);
+    }
+
+    // Storage can be blocked (private mode, strict settings)
+    function saveKey() {
+        try {
+            if ($('remember').checked) localStorage.setItem(KEY_STORAGE, $('key').value);
+            else localStorage.removeItem(KEY_STORAGE);
+        } catch (e) {
+            $('remember').checked = false;
+        }
+    }
+
+    try {
+        const saved = localStorage.getItem(KEY_STORAGE);
+        if (saved !== null) {
+            $('key').value = saved;
+            $('remember').checked = true;
+        }
+    } catch (e) { /* storage unavailable */ }
+
+    $('key').addEventListener('input', () => { clearResult(); saveKey(); refreshKey(); });
+    $('remember').addEventListener('change', saveKey);
+
+    $('toggleKey').addEventListener('click', () => {
+        const hidden = $('key').type === 'password';
+        $('key').type = hidden ? 'text' : 'password';
+        $('toggleKey').textContent = hidden ? 'Hide' : 'Show';
+    });
+
+    $('toggleGrid').addEventListener('click', () => {
+        const visible = $('gridView').classList.toggle('visible');
+        $('toggleGrid').textContent = visible ? 'Hide grid' : 'Show grid';
+    });
+
+    ['inp1', 'inp2', 'offset'].forEach(id => $(id).addEventListener('input', clearResult));
+    ['key', 'inp1', 'inp2', 'offset'].forEach(id => $(id).addEventListener('keydown', e => {
+        if (e.key === 'Enter') processData();
+    }));
+
+    // --- GENERATE + LONG PRESS DEBUG TOGGLE ---
+    const execBtn = $('executeBtn');
+    let pressTimer;
+
+    const clearPressTimer = () => clearTimeout(pressTimer);
+    function startPressTimer() {
+        clearPressTimer();
+        pressTimer = setTimeout(() => {
+            $('debugConsole').classList.toggle('visible');
+            if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
+        }, 3000);
+    }
+
+    execBtn.addEventListener('pointerdown', startPressTimer);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => execBtn.addEventListener(t, clearPressTimer));
+    execBtn.addEventListener('click', processData);
+
+    // --- REVEAL + COPY ---
+    const outputBox = $('finalOutput');
+    const reveal = () => outputBox.classList.add('revealed');
+    const hide = () => outputBox.classList.remove('revealed');
+
+    function triggerFeedback() {
+        outputBox.classList.add('copied-feedback');
+        setTimeout(() => outputBox.classList.remove('copied-feedback'), 300);
+        if (navigator.vibrate) navigator.vibrate(50);
+    }
+
+    function fallbackCopy(text) {
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-9999px';
+        document.body.appendChild(textArea);
+        textArea.select();
+        if (document.execCommand('copy')) triggerFeedback();
+        textArea.remove();
+    }
+
+    function copyAction() {
+        const text = outputBox.textContent;
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(triggerFeedback).catch(() => fallbackCopy(text));
+        } else {
+            fallbackCopy(text);
+        }
+    }
+
+    outputBox.addEventListener('pointerdown', reveal);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => outputBox.addEventListener(t, hide));
+    outputBox.addEventListener('click', copyAction);
+    outputBox.addEventListener('contextmenu', e => e.preventDefault());
+
+    // --- PWA ---
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        navigator.serviceWorker.register('sw.js');
+    }
+
+    let installPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        installPrompt = e;
+        $('installBtn').classList.add('visible');
+    });
+    $('installBtn').addEventListener('click', async () => {
+        if (!installPrompt) return;
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        $('installBtn').classList.remove('visible');
+    });
+    window.addEventListener('appinstalled', () => $('installBtn').classList.remove('visible'));
+
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    $('iosHint').hidden = !(isIos && !isStandalone);
+
+    refreshKey();
+</script>
+
+</body>
+</html>
