@@ -21,9 +21,11 @@
             --border: #333333;
         }
         * { box-sizing: border-box; }
-        /* Installed app: scrolling works, pinch and double-tap zoom do not */
+        /* No sideways drift and no rubber-band bounce while scrolling */
+        html, body { overflow-x: hidden; overscroll-behavior: none; }
+        /* Installed app: vertical scrolling only, no pinch or double-tap zoom */
         @media (display-mode: standalone) {
-            html, body, body * { touch-action: pan-x pan-y; }
+            html, body, body * { touch-action: pan-y; }
         }
         body {
             font-family: 'Roboto', 'Segoe UI', sans-serif;
@@ -35,12 +37,14 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
+            min-height: 100dvh; /* the visible height on phones, without the browser bars */
         }
         .card {
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 8px;
             width: 100%;
+            min-width: 0;
             max-width: 400px;
             padding: 30px;
             box-shadow: 0 10px 20px rgba(0,0,0,0.5);
