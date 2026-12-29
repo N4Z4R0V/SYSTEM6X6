@@ -12,6 +12,7 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <style>
         :root {
+            color-scheme: dark; /* native controls, e.g. number arrows, follow the dark theme */
             --background: #121212;
             --surface: #1e1e1e;
             --primary: #03dac6;
@@ -20,6 +21,10 @@
             --border: #333333;
         }
         * { box-sizing: border-box; }
+        /* Installed app: scrolling works, pinch and double-tap zoom do not */
+        @media (display-mode: standalone) {
+            html, body, body * { touch-action: pan-x pan-y; }
+        }
         body {
             font-family: 'Roboto', 'Segoe UI', sans-serif;
             background: var(--background);
@@ -417,6 +422,12 @@
     const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const isStandalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
     $('iosHint').hidden = !(isIos && !isStandalone);
+
+    // No pinch zoom in the installed app. iOS ignores the viewport limit, so its gesture is cancelled too.
+    if (isStandalone) {
+        document.querySelector('meta[name=viewport]').content += ', maximum-scale=1.0, user-scalable=no';
+        document.addEventListener('gesturestart', e => e.preventDefault());
+    }
 </script>
 
 </body>
